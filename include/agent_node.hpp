@@ -22,8 +22,8 @@ public:
     AgentNode();
 
 private:
-    const double arrival_distance_threshold = 0.055;
-    const double arrival_angle_threshold = 0.1;
+    const double arrival_distance_threshold = 0.05;
+    const double arrival_angle_threshold = 0.05;
     const double P_rotate = M_PI / 2;
 
     void pose_timer_callback();
@@ -40,7 +40,7 @@ private:
 
     void visualize_pose();
 
-    void visualize_trajectory(const Eigen::MatrixXd trajectory);
+    void visualize_trajectory(const Eigen::VectorXd trajectory);
 
     YAML::Node map;
     int curr_waypoint_node_id;

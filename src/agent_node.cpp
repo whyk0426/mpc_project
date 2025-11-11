@@ -52,6 +52,10 @@ void AgentNode::update_pose()
     robot_pose.position.x = robot_pose.position.x + std::cos(robot_pose.theta) * cmd_vel.linear_velocity * dt;
     robot_pose.position.y = robot_pose.position.y + std::sin(robot_pose.theta) * cmd_vel.linear_velocity * dt;
     robot_pose.theta = robot_pose.theta + cmd_vel.angular_velocity * dt;
+    while (robot_pose.theta > M_PI)
+        robot_pose.theta -= 2.0 * M_PI;
+    while (robot_pose.theta < -M_PI)
+        robot_pose.theta += 2.0 * M_PI;
 
     // RCLCPP_INFO(this->get_logger(), "pose: (%f, %f, %f)", robot_pose.x, robot_pose.y, robot_pose.theta);
 
@@ -99,7 +103,8 @@ CmdVel AgentNode::agent_controller()
     mpc.next_edge = next_edge;
 
     cmd_vel = mpc.optimal_velocity(robot_pose);
-
+    // cmd_vel.angular_velocity = 0.5;
+    // RCLCPP_INFO(this->get_logger(), "heading angle: %f", robot_pose.theta);
     RCLCPP_INFO(this->get_logger(), "opt_vel: (%f, %f), %d", cmd_vel.linear_velocity, cmd_vel.angular_velocity, curr_waypoint_node_id);
 
     return cmd_vel;
@@ -182,10 +187,10 @@ void AgentNode::visualize_pose()
     pose_visualizer->publish(pose_marker);
 }
 
-void AgentNode::visualize_trajectory(const Eigen::MatrixXd trajectory)
+void AgentNode::visualize_trajectory(const Eigen::VectorXd trajectory)
 {
     MarkerMsg trajectory_marker;
-    trajectory_marker.header.frame_id = "map"; // 사용중인 TF frame으로 맞춰줘 (예: "odom" or "map")
+    trajectory_marker.header.frame_id = "map";
     trajectory_marker.header.stamp = rclcpp::Clock().now();
     trajectory_marker.ns = "mpc_traj";
     trajectory_marker.id = 0;
@@ -200,15 +205,14 @@ void AgentNode::visualize_trajectory(const Eigen::MatrixXd trajectory)
     trajectory_marker.color.a = 0.8f;
     trajectory_marker.lifetime = rclcpp::Duration(0, 0);
 
-    trajectory_marker.points.reserve(trajectory.rows() / 3);
+    trajectory_marker.points.reserve(trajectory.rows() / 2);
 
-    const int ny = 3;
-    for (int i = 0; i < trajectory.rows() / ny; ++i)
+    const int ny = 2;
+    for (int i = 0; i < trajectory.size() / ny; i++)
     {
         geometry_msgs::msg::Point p;
-        // 블록: [θ, x, y]
-        p.x = trajectory(i * ny + 1, 0);
-        p.y = trajectory(i * ny + 2, 0);
+        p.x = trajectory(i * ny + 0);
+        p.y = trajectory(i * ny + 1);
         p.z = 0.02;
         trajectory_marker.points.push_back(p);
     }
